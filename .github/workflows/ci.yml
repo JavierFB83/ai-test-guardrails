@@ -1,0 +1,43 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Tests still check as much
+    # A person can accept a justified change with this label.
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'assertions-reviewed')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # Uses the guard from the base branch, so a change cannot relax its own check.
+      - run: |
+          git show "origin/$GITHUB_BASE_REF:scripts/guard.mjs" > "$RUNNER_TEMP/guard.mjs"
+          node "$RUNNER_TEMP/guard.mjs" --base "origin/$GITHUB_BASE_REF"
+
+  tests:
+    name: Tests notice real bugs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run types
+      - run: npm run bugs
+      - run: npm run demo
