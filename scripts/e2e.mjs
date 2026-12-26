@@ -14,11 +14,9 @@ const result = await cypress.run({ config: { e2e } });
 app.close();
 
 // "failed" with no runs means Cypress itself could not start: never read that as a result.
-if (!result.runs) {
-  console.error(result.message);
-  process.exit(2);
-}
+if (!result.runs) throw new Error(result.message);
 const tests = result.runs.flatMap((run) =>
   run.tests.map((test) => ({ title: test.title.at(-1), state: test.state })));
 if (values.json) await writeFile(values.json, JSON.stringify(tests));
-process.exit(tests.length && tests.every((test) => test.state === 'passed') ? 0 : 1);
+// No process.exit(): Cypress still has to close its virtual screen, or the next run cannot open one.
+process.exitCode = tests.length && tests.every((test) => test.state === 'passed') ? 0 : 1;
