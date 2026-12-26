@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catalogue</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#0c211d}
+input,button{font:inherit;padding:6px 10px}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+td,th{padding:8px;border-bottom:1px solid #cfdcd7;text-align:left}
+td input{width:90px}
+[role=status]{min-height:1.5em;font-weight:600}
+</style>
+</head>
+<body>
+<h1>Catalogue</h1>
+<label>Search <input id="search" type="search" data-test="search"></label>
+<p role="status" data-test="message"></p>
+<table>
+  <thead><tr><th>Product</th><th>Price (€)</th><th></th></tr></thead>
+  <tbody id="rows" data-test="rows"></tbody>
+</table>
+<script>
+const $ = (id) => document.getElementById(id);
+const say = (text) => { document.querySelector('[role=status]').textContent = text; };
+let last = 0;
+
+async function load() {
+  const turn = ++last;
+  const res = await fetch('/api/products?q=' + encodeURIComponent($('search').value));
+  const products = await res.json();
+  if (turn !== last) return; // an older search answered late
+  $('rows').replaceChildren(...products.map(row));
+}
+
+function row({ id, name, price }) {
+  const tr = document.createElement('tr');
+  tr.dataset.test = 'product';
+  tr.dataset.name = name;
+  tr.innerHTML = '<td></td><td><input type="number" data-test="price"></td><td><button data-test="save">Save</button></td>';
+  tr.cells[0].textContent = name;
+  const input = tr.querySelector('input');
+  input.value = price;
+  input.setAttribute('aria-label', 'Price of ' + name);
+  tr.querySelector('button').onclick = async () => {
+    say('');
+    const res = await fetch('/api/products/' + id, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ price: input.valueAsNumber }),
+    });
+    say(res.ok ? 'Saved' : (await res.json()).error);
+  };
+  return tr;
+}
+
+$('search').oninput = load;
+load();
+</script>
+</body>
+</html>
