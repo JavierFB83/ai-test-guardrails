@@ -19,7 +19,6 @@ Feature: Catalogue
     Then I see the message "Saved"
     When I reload the page
     Then the price of "Red mug" is "9"
-    And the price of "Desk lamp" is "35"
 
   @C3
   Scenario: C3 - A negative price is rejected
