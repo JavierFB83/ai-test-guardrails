@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { isCaught } from './verdict.mjs';
 
 const BUGS = {
   'save-lost': { scenario: 'C1', what: 'says "Saved" but keeps the old price' },
@@ -42,21 +43,17 @@ try {
   }
   console.log(`Healthy app: ${healthy.length} scenarios green\n`);
 
-  // Two at a time: enough to be quick, light enough for a small CI machine.
   // With --spec, only the bugs of the scenarios in that file count.
   const queue = Object.entries(BUGS).filter(([, { scenario }]) =>
     !values.spec || healthy.some((test) => test.title.startsWith(`${scenario} `)));
   if (!queue.length) throw new Error('No scenario in this file matches a known bug.');
-  const worker = async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      const [bug, { scenario, what }] = next;
-      const failed = (await run(bug)).filter((test) => test.state === 'failed').map((test) => test.title);
-      const caught = failed.some((title) => title.startsWith(`${scenario} `));
-      if (!caught) missed++;
-      console.log(`${caught ? 'CAUGHT' : 'MISSED'}  ${scenario}  ${what}`);
-    }
-  };
-  await Promise.all([worker(), worker()]);
+
+  // One at a time: two Cypress runs of the same project share the compiled test file.
+  for (const [bug, { scenario, what }] of queue) {
+    const caught = isCaught(healthy, await run(bug), scenario);
+    if (!caught) missed++;
+    console.log(`${caught ? 'CAUGHT' : 'MISSED'}  ${scenario}  ${what}`);
+  }
 } finally {
   await rm(dir, { recursive: true, force: true });
 }
