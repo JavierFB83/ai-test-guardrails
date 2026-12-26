@@ -1,0 +1,26 @@
+{
+  "name": "ai-test-guardrails",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Three checks that let you trust tests written by an AI agent",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "app": "node app/server.mjs",
+    "open": "node scripts/open.mjs",
+    "test": "node --test test/*.test.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "guard": "node scripts/guard.mjs",
+    "bugs": "node scripts/bugs.mjs",
+    "types": "tsc -p .",
+    "demo": "node scripts/demo.mjs"
+  },
+  "devDependencies": {
+    "@badeball/cypress-cucumber-preprocessor": "24.0.1",
+    "@bahmutov/cypress-esbuild-preprocessor": "2.2.8",
+    "cypress": "15.21.1",
+    "esbuild": "0.28.0",
+    "typescript": "5.9.3"
+  }
+}
