@@ -42,6 +42,8 @@ MISSED  C1  says "Saved" but keeps the old price
 
 The second one is [`examples/weak.feature`](examples/weak.feature). It passes, breaks no rule and looks reasonable, but it trusts the message instead of the saved price. The reviewer agent blocked it too: [read its review](examples/review.md).
 
+To see the guard stop a change on GitHub, open the [example pull request](https://github.com/JavierFB83/ai-test-guardrails/pull/1). It removes one assertion: the tests stay green, but the guard is red. It stays open on purpose.
+
 ## How a test is made
 
 1. A person picks a case from [`requirements/`](requirements/catalogue.md).
